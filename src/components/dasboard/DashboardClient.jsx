@@ -8,8 +8,9 @@ import StreakBadge from "@/components/streaks/StreakBadge";
 import HabitCard from "@/components/habits/HabitCard/HabitCard";
 import EmptyState from "@/components/ui/EmptyState";
 import { useStreak } from "@/hooks/useStreak";
+import ErrorMessage from "../ui/Reusable/ErrorMessage";
 
-export default function DashboardClient({ userId, initialHabits, initialCheckedIds }) {
+export default function DashboardClient({ userId, initialHabits, initialCheckedIds, habitsError }) {
   const habits            = useAppStore((state) => state.habits);
   const todayCheckIns     = useAppStore((state) => state.todayCheckIns);
   const setHabits         = useAppStore((state) => state.setHabits);
@@ -126,9 +127,12 @@ export default function DashboardClient({ userId, initialHabits, initialCheckedI
      </div>
         </div>
 
-        {totalHabits === 0 ? (
-          <EmptyState
-            icon="target"
+        { habitsError ? (
+          <ErrorMessage message="Failed to load habits data, please reload the page" />
+        ) : 
+          totalHabits === 0 ? (
+            <EmptyState
+              icon="target"
             message="No habits yet. Add your first habit and start your streak today."
             ctaLabel="+ Add a habit"
             ctaHref="/habits"
@@ -145,6 +149,9 @@ export default function DashboardClient({ userId, initialHabits, initialCheckedI
               />
               
             ))}
+
+          
+
           <div className="flex justify-center">
           {isLocked && (<p className="text-bento-muted/90 sm:text-base text-[12px]"> { totalHabits == 1  ? "Task" : ` Tasks`} Completed, Come back and Check in Tomorrow</p>)}
           </div>

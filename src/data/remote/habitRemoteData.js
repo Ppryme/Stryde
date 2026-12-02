@@ -92,7 +92,7 @@ export async function updateHabitRemote(supabase, habitId, remoteUpdates, userId
     query = query.eq("user_id", userId);
   }
   const result = await query;
-  return throwIfError(result, "updateHabitRemote");
+  return(result, "updateHabitRemote");
 }
 
 /**
@@ -186,5 +186,5 @@ export async function fetchActiveHabitsForGoalLinking(supabase, userId) {
     .select("id, name, category")
     .eq("user_id", userId)
     .eq("archived", false);
-  return throwIfError(result, "fetchActiveHabitsForGoalLinking");
+  return(result, "fetchActiveHabitsForGoalLinking");
 }

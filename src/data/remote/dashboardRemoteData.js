@@ -29,8 +29,7 @@ export async function fetchDashboardData(supabase, userId, today) {
   const { data: goals, error: goalsError } = goalsResult;
 
   if (habitsError) {
-    
-    
+    console.error("Error loading active habits on dashboard:", habitsError); 
   }
 
   if (checkInsError) {

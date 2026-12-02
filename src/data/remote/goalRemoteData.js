@@ -132,5 +132,6 @@ export async function fetchAllGoals(supabase, userId) {
     .select("*")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
+
   return throwIfError(result, "fetchAllGoals");
 }

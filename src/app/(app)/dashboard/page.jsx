@@ -26,13 +26,6 @@ const {
   habitsError
 } = await fetchDashboardData(supabase, user.id, today);
 
-if (habitsError) {
- return <ErrorMessage message="Failed to load habits data, please reload the page" />;
-}
-
-if (goalsError) {
-  return <ErrorMessage message="Failed to load goals data, please reload the page" />;
-}
 
   return (
     <div className="px-4 pt-10 pb-6 flex flex-col gap-6 mx-auto max-w-6xl sm:px-6 lg:px-8">
@@ -51,6 +44,7 @@ if (goalsError) {
         userId={user.id}
         initialHabits={habits ?? []}
         initialCheckedIds={checkedIds}
+        habitsError={habitsError}
       />
 
       {goals && goals.length > 0 && (

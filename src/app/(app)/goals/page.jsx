@@ -20,14 +20,18 @@ export default async function GoalsPage() {
   const user = await requireOnboardedUser();
   const supabase = await createClient();
 
-  let goals = [];
-  try {
-     goals = await fetchAllGoals(supabase, user.id);
-    
-  } catch (goalsError) {
-    console.error("Error loading goals:", goalsError);
-    throw new Error(`Failed to load goals: ${goalsError.message}`);
-  }
+const goalsResult = await fetchAllGoals(supabase, user.id)
+  .then((data) => ({ data, error: null }))
+  .catch((error) => ({ data: null, error }));
+
+  const { data: goals, error: goalsError } = goalsResult;
+
+if (goalsError) {
+  console.error("Error loading goals:", goalsError);
+  return (
+    <ErrorMessage message="Failed to load goals data, please reload the page" />
+  );
+}
 
   // Split into active vs history (completed/almost-there/missed/archived)
   const activeGoals = (goals ?? []).filter((g) => g.status === "active");
@@ -45,7 +49,7 @@ export default async function GoalsPage() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="./goals/new"
+            href="/goals/new"
             className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-stryde-primary text-white hover:bg-stryde-primary-dark transition-colors"
           >
             Add
