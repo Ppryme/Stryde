@@ -16,20 +16,20 @@ export function useHabit() {
     try {
       const newHabit = await HabitRepository.createHabit(habitData);
       
-      // Update Zustand store immediately
-      const habits = useAppStore.getState().habits;
-      useAppStore.setState({
-        habits: [
-          ...habits, 
-          { 
-            ...newHabit, 
-            reminder_time: newHabit.reminderTime,
-            color_tag: newHabit.colorTag,
-            user_id: newHabit.userId,
-            created_at: newHabit.createdAt
-          }
-        ]
-      });
+      // Update Zustand store immediately using functional updater and normalized fields
+      const setHabits = useAppStore.getState().setHabits;
+      setHabits((prev) => [
+        ...prev,
+        {
+          ...newHabit,
+          reminder_time: newHabit.reminder_time ?? "",
+          color_tag: newHabit.color_tag ?? "#888780",
+          user_id: newHabit.user_id ?? newHabit.userId,
+          userId: newHabit.user_id ?? newHabit.userId,
+          created_at: newHabit.created_at ?? newHabit.createdAt ?? new Date().toISOString(),
+          createdAt: newHabit.created_at ?? newHabit.createdAt ?? new Date().toISOString(),
+        },
+      ]);
 
       setSaving(false);
       hideLoading();

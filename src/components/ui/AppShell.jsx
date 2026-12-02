@@ -10,6 +10,9 @@ import CheckInCelebrationModal from "@/components/ui/Reusable/CheckInCelebration
 import ResetGlobalLoading from "./Reusable/ResetGlobalLoading";
 import { syncQueue } from "@/lib/sync";
 import { validateEnv } from "@/lib/env";
+import ToastError from "@/components/ui/Reusable/ToastError";
+import ErrorMessage from "@/components/ui/Reusable/ErrorMessage";
+
 
 export default function AppShell({ children }) {
   // Validate env variables on startup
@@ -44,7 +47,11 @@ export default function AppShell({ children }) {
       <UndoPopup />
       <MilestoneToast />
       <CheckInCelebrationModal />
+      <ErrorMessage />
+      <ToastError />
 
+
+1
       <main className="pb-16">
         {children}
       </main>

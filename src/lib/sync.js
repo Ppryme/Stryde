@@ -141,74 +141,82 @@ function assertSuccess(result, context) {
 // ── Core sync logic ──────────────────────────────────────────────────────
 
 async function _doSync() {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+
   const pending = await getPendingOperations();
   if (pending.length === 0) return;
 
   const supabase = getSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  const currentUserId = user?.id;
 
-  if (!currentUserId) {
-    // No authenticated user; do not replay queue
+  let currentUserId;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    currentUserId = session?.user?.id;
+  } catch (err) {
+    console.warn("[sync] Auth check failed (likely offline), will retry:", err.message);
     return;
   }
+
+  if (!currentUserId) return;
 
   // Track entity IDs that are blocked (earlier operation pending/failed).
   // Later operations for the same entity must wait.
   const blockedEntities = new Set();
 
-  for (const item of pending) {
-    // ── User isolation ─────────────────────────────────────────────────
-    const itemUserId = item.payload?.userId || item.payload?.user_id;
-    if (itemUserId && itemUserId !== currentUserId) {
-      await removeOperation(item.id);
-      continue;
-    }
+for (const item of pending) {
+  // Declared once here so every later check and the catch block can use it.
+  // (getPendingOperations already normalizes entityId, deriveEntityId is a fallback.)
+  const entityId = item.entityId || deriveEntityId(item);
 
-    // ── Skip permanently failed items ──────────────────────────────────
-    if (item.status === QUEUE_STATUS.FAILED) {
-      const entityId = item.entityId || deriveEntityId(item);
-      if (entityId) blockedEntities.add(entityId);
-      continue;
-    }
-
-    // ── Skip items not ready for retry (backoff) ───────────────────────
-    if (!isReadyForRetry(item)) {
-      const entityId = item.entityId || deriveEntityId(item);
-      if (entityId) blockedEntities.add(entityId);
-      continue;
-    }
-
-    // ── Per-entity ordering: skip if an earlier op for this entity is blocked
-    const entityId = item.entityId || deriveEntityId(item);
-    if (entityId && blockedEntities.has(entityId)) {
-      continue;
-    }
-
-    try {
-      await _processItem(supabase, item, currentUserId);
-      await removeOperation(item.id);
-    } catch (err) {
-      console.error("[sync] Failed for item", item.id, item.type, err.message || err);
-
-      // Duplicate conflict on CREATE → treat as success
-      if (item.type.startsWith("CREATE_") && isDuplicateConflict(err)) {
-        console.info("[sync] Duplicate detected for", item.type, "— treating as success");
-        await removeOperation(item.id);
-        continue;
-      }
-
-      if (isRetryableError(err)) {
-        await recordAttemptFailure(item.id, err);
-      } else {
-        // Permanent failure — mark as failed, retain for inspection
-        await markOperationFailed(item.id, err);
-      }
-
-      // Block later operations for this entity
-      if (entityId) blockedEntities.add(entityId);
-    }
+  // ── User isolation ───────────────────────────────────────────────
+  const itemUserId = item.payload?.userId || item.payload?.user_id;
+  if (itemUserId && itemUserId !== currentUserId) {
+    await removeOperation(item.id);
+    continue;
   }
+
+  // ── Skip permanently failed items ────────────────────────────────
+  if (item.status === QUEUE_STATUS.FAILED) {
+    if (entityId) blockedEntities.add(entityId);
+    continue;
+  }
+
+  // ── Skip items not ready for retry (backoff) ─────────────────────
+  if (!isReadyForRetry(item)) {
+    if (entityId) blockedEntities.add(entityId);
+    continue;
+  }
+
+  // ── Per-entity ordering ──────────────────────────────────────────
+  if (entityId && blockedEntities.has(entityId)) {
+    console.warn(
+      "[sync] Skipping item", item.id, item.type,
+      "- blocked by an earlier failed operation for", entityId
+    );
+    continue;
+  }
+
+  try {
+    await _processItem(supabase, item, currentUserId);
+    await removeOperation(item.id);
+  } catch (err) {
+    console.error("[sync] Failed for item", item.id, item.type, err.message || err);
+
+    if (item.type.startsWith("CREATE_") && isDuplicateConflict(err)) {
+      console.info("[sync] Duplicate detected for", item.type, "- treating as success");
+      await removeOperation(item.id);
+      continue;
+    }
+
+    if (isRetryableError(err)) {
+      await recordAttemptFailure(item.id, err);
+    } else {
+      await markOperationFailed(item.id, err);
+    }
+
+    if (entityId) blockedEntities.add(entityId);
+  }
+}
 }
 
 /**

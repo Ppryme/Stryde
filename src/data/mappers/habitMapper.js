@@ -3,50 +3,38 @@
 // Pure transformation functions between local (Dexie)
 // and remote (Supabase) habit record formats.
 // ─────────────────────────────────────────────
+const emptyToNull = (v) => (v === "" ? null : v);
 
-/**
- * Maps a local (Dexie/camelCase) habit record to the remote (Supabase/snake_case) format.
- *
- * Only includes fields that exist on the input object to avoid overwriting
- * remote columns with `undefined`.
- *
- * @param {Object} localHabit - A local habit record.
- * @returns {Object} A remote-shaped habit record.
- */
 export function toRemoteHabit(localHabit) {
   if (!localHabit) return localHabit;
 
   const remote = {};
 
   if (localHabit.id !== undefined)           remote.id = localHabit.id;
-  if (localHabit.userId !== undefined)       remote.user_id = localHabit.userId;
+  if (localHabit.user_id !== undefined)      remote.user_id = localHabit.user_id;
+  else if (localHabit.userId !== undefined)  remote.user_id = localHabit.userId;
+
   if (localHabit.name !== undefined)         remote.name = localHabit.name;
   if (localHabit.category !== undefined)     remote.category = localHabit.category;
   if (localHabit.frequency !== undefined)    remote.frequency = localHabit.frequency;
-  if (localHabit.reminderTime !== undefined) remote.reminder_time = localHabit.reminderTime;
-  if (localHabit.colorTag !== undefined)     remote.color_tag = localHabit.colorTag;
-  if (localHabit.archived !== undefined)     remote.archived = localHabit.archived;
-  if (localHabit.createdAt !== undefined)    remote.created_at = localHabit.createdAt;
 
-  // Pass through fields that are already in snake_case (e.g. order_index)
-  if (localHabit.order_index !== undefined)    remote.order_index = localHabit.order_index;
-  if (localHabit.user_id !== undefined && remote.user_id === undefined)
-    remote.user_id = localHabit.user_id;
-  if (localHabit.reminder_time !== undefined && remote.reminder_time === undefined)
-    remote.reminder_time = localHabit.reminder_time;
-  if (localHabit.color_tag !== undefined && remote.color_tag === undefined)
-    remote.color_tag = localHabit.color_tag;
-  if (localHabit.created_at !== undefined && remote.created_at === undefined)
-    remote.created_at = localHabit.created_at;
+  if (localHabit.reminder_time !== undefined)
+    remote.reminder_time = emptyToNull(localHabit.reminder_time);
+
+  if (localHabit.color_tag !== undefined)    remote.color_tag = localHabit.color_tag;
+  else if (localHabit.colorTag !== undefined) remote.color_tag = localHabit.colorTag;
+
+  if (localHabit.archived !== undefined)     remote.archived = localHabit.archived;
+
+  if (localHabit.created_at !== undefined)   remote.created_at = localHabit.created_at;
+  else if (localHabit.createdAt !== undefined) remote.created_at = localHabit.createdAt;
+
+  if (localHabit.order_index !== undefined)  remote.order_index = localHabit.order_index;
 
   return remote;
 }
 
 /**
- * Maps a remote (Supabase/snake_case) habit record to local (Dexie/camelCase) format.
- *
- * Only includes fields that exist on the input object.
- *
  * @param {Object} remoteHabit - A remote habit record.
  * @returns {Object} A local-shaped habit record.
  */
@@ -56,14 +44,25 @@ export function toLocalHabit(remoteHabit) {
   const local = {};
 
   if (remoteHabit.id !== undefined)            local.id = remoteHabit.id;
-  if (remoteHabit.user_id !== undefined)       local.userId = remoteHabit.user_id;
+  if (remoteHabit.user_id !== undefined) {
+    local.userId = remoteHabit.user_id;
+    local.user_id = remoteHabit.user_id;
+  }
   if (remoteHabit.name !== undefined)          local.name = remoteHabit.name;
   if (remoteHabit.category !== undefined)      local.category = remoteHabit.category;
   if (remoteHabit.frequency !== undefined)     local.frequency = remoteHabit.frequency;
-  if (remoteHabit.reminder_time !== undefined) local.reminderTime = remoteHabit.reminder_time;
-  if (remoteHabit.color_tag !== undefined)     local.colorTag = remoteHabit.color_tag;
+  if (remoteHabit.reminder_time !== undefined) {
+    local.reminder_time = remoteHabit.reminder_time;
+  }
+  if (remoteHabit.color_tag !== undefined) {
+    local.colorTag = remoteHabit.color_tag;
+    local.color_tag = remoteHabit.color_tag;
+  }
   if (remoteHabit.archived !== undefined)      local.archived = remoteHabit.archived;
-  if (remoteHabit.created_at !== undefined)    local.createdAt = remoteHabit.created_at;
+  if (remoteHabit.created_at !== undefined) {
+    local.createdAt = remoteHabit.created_at;
+    local.created_at = remoteHabit.created_at;
+  }
   if (remoteHabit.order_index !== undefined)   local.order_index = remoteHabit.order_index;
 
   return local;
@@ -83,19 +82,20 @@ export function toRemoteUpdates(localUpdates) {
 
   const remote = {};
 
-  if (localUpdates.name !== undefined)         remote.name = localUpdates.name;
-  if (localUpdates.category !== undefined)     remote.category = localUpdates.category;
-  if (localUpdates.frequency !== undefined)    remote.frequency = localUpdates.frequency;
-  if (localUpdates.reminderTime !== undefined) remote.reminder_time = localUpdates.reminderTime;
-  if (localUpdates.colorTag !== undefined)     remote.color_tag = localUpdates.colorTag;
-  if (localUpdates.archived !== undefined)     remote.archived = localUpdates.archived;
-  if (localUpdates.createdAt !== undefined)    remote.created_at = localUpdates.createdAt;
+  if (localUpdates.name !== undefined)      remote.name = localUpdates.name;
+  if (localUpdates.category !== undefined)  remote.category = localUpdates.category;
+  if (localUpdates.frequency !== undefined) remote.frequency = localUpdates.frequency;
 
-  // Pass through already-snake_case fields
-  if (localUpdates.reminder_time !== undefined && remote.reminder_time === undefined)
-    remote.reminder_time = localUpdates.reminder_time;
-  if (localUpdates.color_tag !== undefined && remote.color_tag === undefined)
-    remote.color_tag = localUpdates.color_tag;
+  if (localUpdates.reminder_time !== undefined)
+    remote.reminder_time = emptyToNull(localUpdates.reminder_time);
+
+  if (localUpdates.color_tag !== undefined)    remote.color_tag = localUpdates.color_tag;
+  else if (localUpdates.colorTag !== undefined) remote.color_tag = localUpdates.colorTag;
+
+  if (localUpdates.archived !== undefined)  remote.archived = localUpdates.archived;
+
+  // TEMP: deliberate bug to test error handling. Remove after testing.
+  remote.test = thisVariableDoesNotExist;
 
   return remote;
 }

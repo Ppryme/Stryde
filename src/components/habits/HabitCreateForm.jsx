@@ -66,13 +66,16 @@ export default function HabitCreateForm({ userId }) {
     const habitData = {
       id: crypto.randomUUID(),
       userId,
+      user_id: userId,
       name: form.name.trim(),
       category: form.category,
       frequency: form.frequency,
-      reminderTime: remindersStr,
+      reminder_time: remindersStr,
       colorTag,
+      color_tag: colorTag,
       archived: false,
       createdAt: now,
+      created_at: now,
     };
 
     const success = await createHabit(habitData);

@@ -6,7 +6,6 @@ export default function Input({ className = "", ...props }) {
         px-4
         py-3
         rounded-xl
-        bg-bento-card
         border
         border-bento-border
         text-sm

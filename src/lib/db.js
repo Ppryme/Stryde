@@ -17,4 +17,6 @@ db.version(4).stores({
   queue:       "++id, type, createdAt",
 });
 
+
+
 export default db;

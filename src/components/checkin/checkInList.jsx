@@ -43,7 +43,8 @@ export default function CheckInList({ habits, checkInMap, userId, today }) {
   }, [markPageVisited]);
 
   // Read habits from Zustand store (if populated), filtering out archived habits
-  const currentHabits = hasSeededHabits ? storeHabits : (habits ?? []);
+  const rawHabits = hasSeededHabits ? storeHabits : habits;
+  const currentHabits = Array.isArray(rawHabits) ? rawHabits : [];
   const activeHabits = currentHabits.filter((h) => !h.archived);
   const totalHabits = activeHabits.length;
   const completedCount = activeHabits.filter((habit) => !!todayCheckIns[habit.id]).length;

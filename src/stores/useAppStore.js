@@ -1,4 +1,5 @@
 // stores/useAppStore.js
+import { toast } from "react-toastify";
 import { create } from "zustand";
 
 const initialState = {
@@ -7,6 +8,8 @@ const initialState = {
   hasSeededHabits: false,
   todayCheckIns: {},
   isOnline: true,
+  globalError: null,
+  toastError: null,
   loading: false,
   loadingMessage: "",
   undoAction: null,
@@ -19,10 +22,30 @@ const initialState = {
 const useAppStore = create((set) => ({
   ...initialState,
 
-  resetStore: () => set(initialState),
+  resetStore: () => {
+  set(initialState);
+},
+
+ setGlobalError: (message) =>{
+  set({globalError: message })} ,
+
+clearGlobalError: () => {
+  set({ globalError: null });
+},
+
+ setToastError: (message) =>{
+  set({toastError: message })} ,
+
+clearToastError: () => {
+  set({ toastError: null });
+},
 
   setUser: (user) => set({ user }),
-  setHabits: (habits) => set({ habits, hasSeededHabits: true }),
+  setHabits: (updater) =>
+    set((state) => ({
+      habits: typeof updater === "function" ? updater(state.habits) : updater,
+      hasSeededHabits: true,
+    })),
 
   markCheckedIn: (habitId, completed) =>
     set((state) => {

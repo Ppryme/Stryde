@@ -1,60 +1,38 @@
 import { createClient } from "@/lib/supabase-server";
 import { requireOnboardedUser } from "@/lib/auth-server";
 import { getLocalDateString, getGreeting } from "@/lib/date";
-import { fetchActiveDailyHabits } from "@/data/remote/habitRemoteData";
-import { fetchActiveGoals } from "@/data/remote/goalRemoteData";
+import { fetchDashboardData } from "@/data/remote/dashboardRemoteData";
 import DashboardClient from "@/components/dasboard/DashboardClient";
-import GoalCard from "@/components/goals/GoalCard";
+import GoalCard from "@/components/goals/goalCard/GoalCard";
 import SignOutButton from "@/components/ui/Reusable/SignOutButton";
+import Link from "next/link";
+import ErrorMessage from "@/components/ui/Reusable/ErrorMessage";
 
 // Always render fresh — goals and check-ins change frequently
 export const dynamic = "force-dynamic";
 
 export default async function DashboardHome() {
+ 
   const user = await requireOnboardedUser();
   const supabase = await createClient();
 
   const today = getLocalDateString();
 
-  const [
-    habitsResult,
-    { data: checkIns, error: checkInsError },
-    goalsResult,
-  ] = await Promise.all([
-    fetchActiveDailyHabits(supabase, user.id)
-      .then((data) => ({ data, error: null }))
-      .catch((error) => ({ data: null, error })),
-    supabase
-      .from("check_ins")
-      .select("habit_id, completed")
-      .eq("user_id", user.id)
-      .eq("date", today),
-    fetchActiveGoals(supabase, user.id)
-      .then((data) => ({ data, error: null }))
-      .catch((error) => ({ data: null, error })),
-  ]);
+const {
+  habits,
+  goals,
+  checkedIds,
+  goalsError,
+  habitsError
+} = await fetchDashboardData(supabase, user.id, today);
 
-  const { data: habits, error: habitsError } = habitsResult;
-  const { data: goals, error: goalsError } = goalsResult;
+if (habitsError) {
+ return <ErrorMessage message="Failed to load habits data, please reload the page" />;
+}
 
-  if (habitsError) {
-    console.error("Error loading habits on dashboard:", habitsError);
-    throw new Error(`Failed to load habits: ${habitsError.message}`);
-  }
-
-  if (checkInsError) {
-    console.error("Error loading check-ins on dashboard:", checkInsError);
-    throw new Error(`Failed to load check-ins: ${checkInsError.message}`);
-  }
-
-  if (goalsError) {
-    console.error("Error loading active goals on dashboard:", goalsError);
-    throw new Error(`Failed to load goals: ${goalsError.message}`);
-  }
-
-  const checkedIds = (checkIns ?? [])
-    .filter((c) => c.completed)
-    .map((c) => c.habit_id);
+if (goalsError) {
+  return <ErrorMessage message="Failed to load goals data, please reload the page" />;
+}
 
   return (
     <div className="px-4 pt-10 pb-6 flex flex-col gap-6 mx-auto max-w-6xl sm:px-6 lg:px-8">
@@ -82,7 +60,7 @@ export default async function DashboardHome() {
               Active goals
             </h2>
             <div className="flex items-center gap-2">
-              <a
+              <Link
                 href="/goals/new"
                 className="flex items-center justify-center p-1 rounded-md text-bento-muted hover:text-stryde-primary hover:bg-bento-border transition-all"
                 aria-label="Create a goal"
@@ -100,15 +78,15 @@ export default async function DashboardHome() {
                     d="M12 4v16m8-8H4"
                   />
                 </svg>
-              </a>
-              <a href="/goals" className="text-xs text-stryde-primary">
+              </Link>
+              <Link href="/goals" className="text-xs text-stryde-primary">
                 See all
-              </a>
+              </Link>
             </div>
           </div>
           <div className="flex flex-col gap-2">
             {goals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} />
+              <GoalCard key={goal.id} goal={goal} goalsError={goalsError} />
             ))}
           </div>
         </section>

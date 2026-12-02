@@ -50,3 +50,62 @@ This document tracks issues, bugs, and errors encountered during development, al
   * In `DashboardClient.jsx` and `checkInList.jsx`, replace `<a href="/habits/new">` with Next.js `<Link href="/habits/new">` for smooth client-side routing.
 
 ---
+
+## 4. `currentHabits.filter is not a function` in DashboardClient / CheckInList
+
+* **Issue:**
+  * When loading `/dashboard` or `/checkin`, a runtime TypeError occurred: `currentHabits.filter is not a function`.
+* **Root Causes:**
+  * **Inconsistent Return Type in Remote Data:** `fetchActiveDailyHabits` in `src/data/remote/habitRemoteData.js` was modified to return `{ data, error }` instead of unwrapping and returning the raw array via `throwIfError`.
+  * **Double Wrapping in Dashboard/Checkin Queries:** Callers like `dashboardRemoteData.js` and `checkin/page.jsx` chained `.then((data) => ({ data, error: null }))`, which treated the `{ data, error }` object as `data`, nesting it into `{ data: { data: [...], error: null }, error: null }`.
+  * **Passing Object as Prop:** The extracted `habits` was an Object instead of an Array, which was passed into `initialHabits` on `DashboardClient`, breaking `.filter()`.
+* **Fix & Prevention:**
+  * In `habitRemoteData.js`, restored `fetchActiveDailyHabits` to return `throwIfError(result, "fetchActiveDailyHabits")`, returning the array directly on success and throwing on error, consistent with all other remote data accessors.
+  * In `DashboardClient.jsx` and `checkInList.jsx`, added defensive `Array.isArray` fallbacks so components fail gracefully to `[]` instead of throwing if non-array data is ever provided.
+
+---
+
+## 5. Stale Closures and Snapshot Overwrite on Habit Undo / Edit
+
+* **Issue:**
+  * When editing or deleting a habit, undoing a deletion or saving an edit overwrote concurrent state changes (e.g., habits added or edited by the user while an undo toast was active).
+  * Habit cards re-rendered unnecessarily whenever any habit changed in the global store.
+* **Root Causes:**
+  * **Global Array Snapshot in Undo:** `deleteHabit` captured `originalHabits = [...habits]` at delete time and called `setHabits(originalHabits)` on undo or rollback, discarding any new habits or edits made during the undo window.
+  * **Stale Closure in Store Mutations:** `setHabits` in `useAppStore` only accepted raw arrays rather than functional updaters (`(prev) => next`), forcing `saveEdit` and `deleteHabit` to bind to the closed-over `habits` array from render time.
+  * **Unnecessary Selector Subscription:** `useHabitEditor` subscribed to `useAppStore((state) => state.habits)`, re-evaluating every habit card's hook on unrelated habit state updates.
+* **Fix & Prevention:**
+  * Updated `useAppStore.setHabits` to support functional updater arguments (`updater(state.habits)`).
+  * In `useHabitEditor.js`, removed the reactive `habits` subscription. Updated `saveEdit` to use `setHabits((prev) => prev.map(...))` and updated `deleteHabit` to perform granular single-item rollback/restoration via `restoreSingleHabit` splicing only the deleted item back into current state.
+
+---
+
+## 6. Habit Field Inconsistency Across Store, IndexedDB, and Remote Persistence
+
+* **Issue:**
+  * Habit reminder times and metadata were intermittently lost or mismatched between client creation, store updates, and Supabase sync (`reminder_time` vs `reminderTime`, `color_tag` vs `colorTag`, `user_id` vs `userId`, `created_at` vs `createdAt`).
+* **Root Causes:**
+  * **Inconsistent Boundaries:** Habits were created with camelCase properties (`reminderTime`) in the creation form, but Supabase returned snake_case (`reminder_time`).
+  * **Missing Dual-mapping in Mapper & Queue:** `toLocalHabit` mapped remote `reminder_time` strictly to `reminderTime` without retaining `reminder_time`, while `toRemoteUpdates` and `HabitRepository.updateHabit` expected `reminderTime` in the payload, causing undefined field overwrites if camelCase or snake_case was mismatched.
+* **Fix & Prevention:**
+  * In `src/data/mappers/habitMapper.js`, bidirectional mappers (`toRemoteHabit`, `toLocalHabit`, `toRemoteUpdates`) now recognize and populate both `reminder_time` and `reminderTime` (along with `color_tag`/`colorTag`, `user_id`/`userId`, `created_at`/`createdAt`).
+  * In `src/hooks/useHabit.js`, `createHabit` now populates the Zustand store with normalized shapes using functional updates.
+  * In `src/repositories/habitRepository.js`, `UPDATE_HABIT` payloads include both keys, ensuring queue replay succeeds regardless of which property the consumer accesses.
+
+---
+
+## 7. Inconsistent Archiving State Transitions Between Store and Database
+
+* **Issue:**
+  * When a habit was "deleted" (archived), the Zustand store removed it from the array entirely, but IndexedDB and Supabase set `archived: true`. This meant:
+    * The store and persistence layers used different representations of the same state transition.
+    * Undo required re-splicing the habit object back into the array at its original index — fragile if concurrent mutations shifted indices.
+    * If an archived habit re-entered the store (e.g. via sync reconciliation), it needed the `!h.archived` filter as a safety net. With removal-based archiving, that filter was redundant and untested on the archive path.
+* **Root Cause:**
+  * The delete flow used `setHabits(prev => prev.filter(h => h.id !== habitId))` (removal) while every UI consumer was built around `!h.archived` (flag-based filtering). Two parallel mechanisms for the same intent.
+* **Fix & Prevention:**
+  * Changed `deleteHabit` in `useHabitEditor.js` to set `archived: true` in-place via `setHabits(prev => prev.map(h => h.id === habitId ? { ...h, archived: true } : h))`.
+  * On rollback or undo, flips `archived` back to `false` via the same `.map()` pattern — no index-tracking or object re-insertion needed.
+  * The store, IndexedDB, and Supabase now all represent archiving identically: `archived: true`. All UI consumers already filter `!h.archived` and hide the habit immediately.
+
+---

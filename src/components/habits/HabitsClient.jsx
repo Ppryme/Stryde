@@ -2,14 +2,18 @@
 
 import { useEffect } from "react";
 import useAppStore from "@/stores/useAppStore";
-import HabitCard from "@/components/habits/HabitCard";
+import HabitCard from "@/components/habits/HabitCard/HabitCard";
 import EmptyState from "@/components/ui/EmptyState";
+import { fetchActiveDailyHabitIds } from "@/data/remote/habitRemoteData";
+
 
 export default function HabitsClient({ initialHabits, userId, initialCheckedIds }) {
   const habits = useAppStore((state) => state.habits);
   const setHabits = useAppStore((state) => state.setHabits);
    const hasSeededHabits = useAppStore((state) => state.hasSeededHabits);
   const todayCheckIns = useAppStore((state) => state.todayCheckIns);
+
+  const { error: fetchError } = fetchActiveDailyHabitIds(supabase, userId);
 
   useEffect(() => {
     
@@ -36,12 +40,16 @@ export default function HabitsClient({ initialHabits, userId, initialCheckedIds 
           {activeHabits.map((habit) => {
             const isChecked = todayCheckIns[habit.id] ?? initialCheckedIds.includes(habit.id);
             return (
+              <>
               <HabitCard
                 key={habit.id}
                 habit={habit}
                 userId={userId}
                 isChecked={isChecked}
               />
+
+             
+              </>
             );
           })}
         </div>

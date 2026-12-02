@@ -9,12 +9,12 @@ export function useGoal(userId) {
   const activeUserId = userId || storeUser?.id;
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const setToastError = useAppStore((state) => state.setToastError);
 
   const createGoal = async (goalData) => {
     setSaving(true);
     showLoading("Saving goal...");
-    setError("");
+    setToastError("heyyyyyyy");
 
     try {
       await GoalRepository.createGoal({ ...goalData, userId: goalData.userId || goalData.user_id || activeUserId });
@@ -23,7 +23,7 @@ export function useGoal(userId) {
       return true; // indicates success
     } catch (err) {
       console.error("Failed to save goal:", err);
-      setError("Failed to save goal. Please try again.");
+      setToastError("Failed to save goal. Please try again.");
       setSaving(false);
       hideLoading();
       return false; // indicates failure
@@ -50,5 +50,5 @@ export function useGoal(userId) {
     }
   };
 
-  return { createGoal, updateGoal, deleteGoal, saving, error, setError };
+  return { createGoal, updateGoal, deleteGoal, saving, setToastError };
 }

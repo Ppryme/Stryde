@@ -29,7 +29,9 @@ import {
   QUEUE_STATUS,
 } from "@/data/sync/syncQueue";
 
+
 // ── Helpers ──────────────────────────────────────────────────────────────
+import { isProgrammingError } from "@/helpers/habit-repository-sync&queue-error-helpers";
 
 /**
  * Checks whether there is an earlier pending queue operation
@@ -73,6 +75,7 @@ export const HabitRepository = {
         await insertHabitRemote(supabase, remoteRecord);
       } catch (err) {
         // Remote failed — queue for later retry
+        if (isProgrammingError(err)) throw err;
         console.warn("[HabitRepository] Remote data creation failed, queuing:", err.message);
         await enqueueOperation({
           type: "CREATE_HABIT",
@@ -98,7 +101,7 @@ export const HabitRepository = {
    * Updates an existing habit locally and syncs to Supabase.
    *
    * @param {string} habitId
-   * @param {Object} updates { name, frequency, reminderTime }
+   * @param {Object} updates { name, frequency, reminder_time }
    * @returns {undefined}
    */
   async updateHabit(habitId, updates) {
@@ -112,14 +115,13 @@ export const HabitRepository = {
         const remoteUpdates = toRemoteUpdates(updates);
         await updateHabitRemote(supabase, habitId, remoteUpdates);
       } catch (err) {
+        if (isProgrammingError(err)) throw err;
         console.warn("[HabitRepository] Remote update failed, queuing:", err.message);
         await enqueueOperation({
           type: "UPDATE_HABIT",
           payload: {
             habitId,
-            name: updates.name,
-            frequency: updates.frequency,
-            reminderTime: updates.reminderTime,
+            ...updates,
           },
           entityId: habitId,
           createdAt: new Date().toISOString(),
@@ -130,9 +132,7 @@ export const HabitRepository = {
         type: "UPDATE_HABIT",
         payload: {
           habitId,
-          name: updates.name,
-          frequency: updates.frequency,
-          reminderTime: updates.reminderTime,
+          ...updates,
         },
         entityId: habitId,
         createdAt: new Date().toISOString(),
@@ -154,6 +154,7 @@ export const HabitRepository = {
         const supabase = getSupabase();
         await archiveHabitRemote(supabase, habitId);
       } catch (err) {
+        if (isProgrammingError(err)) throw err;
         console.warn("[HabitRepository] Remote archive failed, queuing:", err.message);
         await enqueueOperation({
           type: "ARCHIVE_HABIT",
@@ -186,6 +187,7 @@ export const HabitRepository = {
         const supabase = getSupabase();
         await unarchiveHabitRemote(supabase, habitId);
       } catch (err) {
+        if (isProgrammingError(err)) throw err;
         console.warn("[HabitRepository] Remote unarchive failed, queuing:", err.message);
         await enqueueOperation({
           type: "UNARCHIVE_HABIT",

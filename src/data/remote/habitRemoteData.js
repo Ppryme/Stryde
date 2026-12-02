@@ -150,6 +150,7 @@ export async function fetchActiveDailyHabits(supabase, userId) {
     .eq("archived", false)
     .eq("frequency", "daily")
     .order("order_index", { ascending: true });
+
   return throwIfError(result, "fetchActiveDailyHabits");
 }
 

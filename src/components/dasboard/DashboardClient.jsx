@@ -5,7 +5,7 @@ import Link from "next/link";
 import useAppStore from "@/stores/useAppStore";
 import ProgressRing from "@/components/ui/ProgressRing";
 import StreakBadge from "@/components/streaks/StreakBadge";
-import HabitCard from "@/components/habits/HabitCard";
+import HabitCard from "@/components/habits/HabitCard/HabitCard";
 import EmptyState from "@/components/ui/EmptyState";
 import { useStreak } from "@/hooks/useStreak";
 
@@ -49,11 +49,10 @@ export default function DashboardClient({ userId, initialHabits, initialCheckedI
   );
 
   // ── Derived display values ────────────────────────────────────────────────
- 
-
   const dailyHabits = useMemo(
     () => {
-      const currentHabits = hasSeededHabits ? habits : (initialHabits ?? []);
+      const rawHabits = hasSeededHabits ? habits : initialHabits;
+      const currentHabits = Array.isArray(rawHabits) ? rawHabits : [];
       return currentHabits.filter((h) => h.frequency === "daily" && !h.archived);
     },
     [hasSeededHabits, habits, initialHabits]

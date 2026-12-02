@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { createGoalAction } from "@/app/actions/goalActions";
 import Button from "@/components/ui/button";
 import FormError from "@/components/ui/FormError";
@@ -10,6 +10,7 @@ import useAppStore from "@/stores/useAppStore";
 import { Plus, Trash2 } from "lucide-react";
 import { getLocalDateString } from "@/lib/date";
 import { TargetDatePicker } from "../ui/Reusable/TargetDatePicker";
+import { formatDateISO } from "@/lib/date";
 
 export default function GoalCreateForm({ userId }) {
   const [isPending, startTransition] = useTransition();
@@ -22,6 +23,7 @@ export default function GoalCreateForm({ userId }) {
   const showLoading = useAppStore((state) => state.showLoading);
   const hideLoading = useAppStore((state) => state.hideLoading);
 
+
   function addTask() {
     setTasks([...tasks, { id: `task-${Date.now()}-${Math.random()}`, name: "" }]);
   }
@@ -29,10 +31,12 @@ export default function GoalCreateForm({ userId }) {
   function removeTask(id) {
     if (tasks.length === 1) {
       setError("A goal must have at least one task.");
+     
       return;
     }
     setTasks(tasks.filter((t) => t.id !== id));
     setError("");
+   
   }
 
   function updateTaskName(id, val) {
@@ -72,13 +76,7 @@ export default function GoalCreateForm({ userId }) {
     }
 
     const todayStr = getLocalDateString();
-    if (targetDate <= todayStr) {
-      setError("Target date must be in the future.");
-      return;
-    }
-
-    setError("");
-
+   
     const finalTasks = validTasks.map((t, idx) => ({
       id: t.id.startsWith("init") ? `task-${Date.now()}-${idx}` : t.id,
       name: t.name.trim(),
@@ -133,6 +131,7 @@ export default function GoalCreateForm({ userId }) {
             setError("");
           }}
           placeholder="e.g. Learn Spanish, Run a 10K..."
+          className="bg-bento-card"
         />
       </div>
 
@@ -157,11 +156,13 @@ export default function GoalCreateForm({ userId }) {
 
         <div className="flex flex-col gap-2 mt-3">
           {tasks.map((task) => (
-            <div key={task.id} className="flex items-center gap-2">
-              <input
-                type="text"
-                value={task.name}
-                onChange={(e) => updateTaskName(task.id, e.target.value)}
+              <div 
+               key={task.id}
+              className="flex items-center gap-2">
+                <Input
+                  type="text"
+                  value={task.name}
+                  onChange={(e) => updateTaskName(task.id, e.target.value)}
                 placeholder="e.g. Wake up by 7AM, Study vocab..."
                 className="flex-1 px-3 py-2 text-sm rounded-xl bg-bento-bg border border-bento-border text-bento-text placeholder:text-bento-muted outline-none focus:border-stryde-primary transition-all"
               />
@@ -173,7 +174,10 @@ export default function GoalCreateForm({ userId }) {
               >
                 <Trash2 className="w-4 h-4" />
               </button>
+              
             </div>
+           
+           
           ))}
         </div>
       </div>
@@ -232,6 +236,7 @@ export default function GoalCreateForm({ userId }) {
           onChange={setTargetDate}
           placeholder="Select a date"
           className="mt-2"
+           min={formatDateISO()}
         />
         <p className="text-xs text-bento-muted mt-2">
           Complete this goal before this date.

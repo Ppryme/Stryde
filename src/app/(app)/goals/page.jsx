@@ -8,10 +8,11 @@ import { createClient } from "@/lib/supabase-server";
 import { requireOnboardedUser } from "@/lib/auth-server";
 import { fetchAllGoals } from "@/data/remote/goalRemoteData";
 import Link from "next/link";
-import GoalCard from "@/components/goals/GoalCard";
+import GoalCard from "@/components/goals/goalCard/GoalCard";
 import GoalsPageTracker from "@/components/goals/GoalsPageTracker";
 import EmptyState from "@/components/ui/EmptyState";
 import SignOutButton from "@/components/ui/Reusable/SignOutButton";
+import ErrorMessage from "@/components/ui/Reusable/ErrorMessage";
 
 export const metadata = { title: "Goals" };
 
@@ -21,7 +22,8 @@ export default async function GoalsPage() {
 
   let goals = [];
   try {
-    goals = await fetchAllGoals(supabase, user.id);
+     goals = await fetchAllGoals(supabase, user.id);
+    
   } catch (goalsError) {
     console.error("Error loading goals:", goalsError);
     throw new Error(`Failed to load goals: ${goalsError.message}`);
@@ -43,7 +45,7 @@ export default async function GoalsPage() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/goals/new"
+            href="./goals/new"
             className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-stryde-primary text-white hover:bg-stryde-primary-dark transition-colors"
           >
             Add
@@ -75,6 +77,8 @@ export default async function GoalsPage() {
                   <GoalCard key={goal.id} goal={goal} />
                 ))}
               </div>
+
+              <ErrorMessage/>
             </section>
           )}
 
