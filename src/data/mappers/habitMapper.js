@@ -94,8 +94,7 @@ export function toRemoteUpdates(localUpdates) {
 
   if (localUpdates.archived !== undefined)  remote.archived = localUpdates.archived;
 
-  // TEMP: deliberate bug to test error handling. Remove after testing.
-  remote.test = thisVariableDoesNotExist;
+
 
   return remote;
 }
